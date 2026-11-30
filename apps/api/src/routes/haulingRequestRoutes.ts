@@ -23,7 +23,7 @@ import {
   getHaulingRequests,
   HaulingRequestNotPendingError,
   InvalidDenialReasonError,
-  PickupDateInPastError,
+  InvalidPickupDateError,
 } from "../services/haulingRequestService.js";
 
 const adminRoles = [
@@ -104,7 +104,7 @@ export const haulingRequestRoutes: FastifyPluginCallback = (
           request.user.sub,
         );
       } catch (error) {
-        if (error instanceof PickupDateInPastError) {
+        if (error instanceof InvalidPickupDateError) {
           return reply.status(400).send({ message: error.message });
         }
 
