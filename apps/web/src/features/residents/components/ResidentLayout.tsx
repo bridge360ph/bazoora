@@ -71,8 +71,8 @@ export default function ResidentLayout() {
 
   return (
     <div className="flex h-full w-full overflow-hidden font-sans bg-gray-100 dark:bg-slate-950 text-slate-800 dark:text-slate-200">
-      {/* Sidebar */}
-      <aside className="w-64 bg-[#0a1811] flex flex-col shrink-0 text-gray-300">
+      {/* Sidebar (tablet and up; phones use the bottom bar instead) */}
+      <aside className="hidden w-64 bg-[#0a1811] md:flex flex-col shrink-0 text-gray-300">
         {/* Brand */}
         <div className="p-6 border-b border-white/5 flex items-center justify-between">
           <div className="flex items-center gap-3">
