@@ -51,6 +51,18 @@ export default function ResidentLayout() {
     }
   };
 
+  // Labels short enough to fit under an icon in the phone bottom bar.
+  const getShortLabel = (label: string) => {
+    switch (label) {
+      case "Track Truck":
+        return "Track";
+      case "Hauling Requests":
+        return "Requests";
+      default:
+        return label;
+    }
+  };
+
   // Get active route label for display
   const activeLabel = residentNavItems.find(item => {
     if (item.end) return location.pathname === item.to;
@@ -149,6 +161,35 @@ export default function ResidentLayout() {
         <div key={location.pathname} className="report-slide-in min-h-0 flex-1">
           <Outlet />
         </div>
+
+        {/* Bottom navigation (phones only) */}
+        <nav
+          aria-label="Main navigation"
+          className="flex h-16 shrink-0 items-stretch justify-around border-t border-white/10 bg-[#0a1811] md:hidden"
+        >
+          {residentNavItems.map((item) => {
+            const Icon = getIcon(item.label);
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex min-w-16 flex-1 flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-colors active:bg-white/5 ${
+                    isActive ? "text-white" : "text-gray-400"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon className={`h-5 w-5 ${isActive ? "text-emerald-500" : ""}`} />
+                    <span>{getShortLabel(item.label)}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );
