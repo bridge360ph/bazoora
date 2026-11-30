@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
 import { useSessionBootstrap } from "@/features/auth/useSessionBootstrap";
 import { roleHome } from "@/features/auth/roles";
 import { useSignOut } from "@/features/auth/useSignOut";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 // Layout Imports
 import { AdminLayout } from "./layouts/AdminLayout";
@@ -52,6 +53,7 @@ function AppContent() {
   const setSession = useAuthStore((s) => s.setSession);
   const navigate = useNavigate();
   const bootstrapped = useSessionBootstrap();
+  usePageTitle();
 
   useEffect(() => {
     const s = getSocket(() => useAuthStore.getState().accessToken);
