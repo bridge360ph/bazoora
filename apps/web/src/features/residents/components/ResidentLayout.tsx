@@ -145,11 +145,11 @@ export default function ResidentLayout() {
       {/* Main Container */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="relative h-16 bg-[#0a1811] border-b border-[#0a1811] px-8 flex items-center justify-between shrink-0">
-          <h2 className="absolute left-1/2 -translate-x-1/2 font-inter text-base font-bold text-white!">
+        <header className="relative h-16 bg-[#0a1811] border-b border-[#0a1811] px-4 md:px-8 flex items-center justify-between gap-3 shrink-0">
+          <h2 className="min-w-0 truncate font-inter text-base font-bold text-white! md:absolute md:left-1/2 md:-translate-x-1/2">
             {activeLabel}
           </h2>
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-2 md:gap-4">
             <NotificationBell />
             {/* On phones the sidebar footer is hidden, so its actions live here. */}
             <NavLink
@@ -167,7 +167,7 @@ export default function ResidentLayout() {
             >
               <LogOut className="h-4 w-4" />
             </button>
-            <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-xs font-black text-gray-700 dark:text-gray-300">
+            <div className="hidden w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 md:flex items-center justify-center text-xs font-black text-gray-700 dark:text-gray-300">
               {userInitials}
             </div>
           </div>
