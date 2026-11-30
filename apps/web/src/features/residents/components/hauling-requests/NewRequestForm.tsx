@@ -5,6 +5,7 @@ import {
   createResidentHaulingRequest,
   uploadHaulingRequestPhoto,
 } from "@/features/hauling-requests/api";
+import { toHaulingRequestError } from "@/features/hauling-requests/haulingRequestError";
 import { useAuthStore } from "@/stores/auth-store";
 
 import {
@@ -110,7 +111,13 @@ export default function NewRequestForm({
       onSubmitted({ photoAttached });
     } catch (submitError) {
       console.error("Failed to submit hauling request:", submitError);
-      setError("Failed to submit your request. Please try again.");
+      // Show the server's reason (e.g. a rejected pickup date) when it sent one.
+      setError(
+        toHaulingRequestError(
+          submitError,
+          "Failed to submit your request. Please try again.",
+        ).message,
+      );
     } finally {
       setIsSubmitting(false);
     }
