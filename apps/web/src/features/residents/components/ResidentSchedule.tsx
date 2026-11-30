@@ -508,7 +508,7 @@ export default function ResidentSchedule(): React.ReactNode {
             height and the inner panel is pinned inside it, so the list
             scrolls instead of making the page taller than the calendar.
           */}
-          <aside className="relative min-w-0 lg:w-96 lg:shrink-0">
+          <aside className="relative min-w-0 lg:w-80 lg:shrink-0 xl:w-96">
             <div className="flex max-h-120 flex-col overflow-hidden rounded-xl bg-brand-dark text-white shadow-sm lg:absolute lg:inset-0 lg:max-h-none">
 
               {/* Panel header */}
