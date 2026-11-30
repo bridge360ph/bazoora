@@ -4,6 +4,11 @@ import {
   MIN_ADDRESS_LENGTH,
 } from "./constants";
 import type { PickupAddress, WasteType } from "./types";
+import {
+  getMaximumDateTime,
+  getMinimumDateTime,
+  MAX_PICKUP_DAYS_AHEAD,
+} from "./utils";
 
 export function getFilledAddresses(addresses: PickupAddress[]): PickupAddress[] {
   return addresses.filter((item) => item.address.trim().length > 0);
@@ -49,16 +54,21 @@ export function validateRequest({
     return "Please select a pickup date.";
   }
 
-  // The input's `min` is fixed when the form renders, so a form left open
-  // can still hold a time that has since passed. Check against now on submit.
+  // The input's `min` and `max` are fixed when the form renders, so a form
+  // left open can hold a time that has since passed. Re-check on submit using
+  // the same helpers that render the bounds, so the two always agree.
   const pickupTime = new Date(pickupDate).getTime();
 
   if (Number.isNaN(pickupTime)) {
     return "Please select a valid pickup date.";
   }
 
-  if (pickupTime < Date.now()) {
+  if (pickupTime < new Date(getMinimumDateTime()).getTime()) {
     return "Pickup date cannot be in the past. Please choose a later time.";
+  }
+
+  if (pickupTime > new Date(getMaximumDateTime()).getTime()) {
+    return `Pickup date must be within the next ${MAX_PICKUP_DAYS_AHEAD} days.`;
   }
 
   return null;

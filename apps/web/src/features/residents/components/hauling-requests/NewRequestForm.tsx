@@ -15,7 +15,7 @@ import {
 } from "./constants";
 import type { WasteType } from "./types";
 import { FieldLabel } from "./FormUi";
-import { getMinimumDateTime } from "./utils";
+import { getMaximumDateTime, getMinimumDateTime } from "./utils";
 import PhotoAttachmentField from "./PhotoAttachmentField";
 import PickupAddressList from "./PickupAddressList";
 import PickupMap from "./PickupMap";
@@ -171,6 +171,7 @@ export default function NewRequestForm({
               value={pickupDate}
               onChange={(event) => setPickupDate(event.target.value)}
               min={getMinimumDateTime()}
+              max={getMaximumDateTime()}
               className={`mt-1.5 ${inputClassName}`}
             />
           </div>

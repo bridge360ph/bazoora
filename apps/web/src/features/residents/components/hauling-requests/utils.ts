@@ -20,12 +20,32 @@ export function formatCoordinates([lat, lng]: LatLng): string {
   return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 }
 
-/** Current local time in the `YYYY-MM-DDTHH:mm` format used by datetime-local inputs. */
-export function getMinimumDateTime(): string {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60_000;
+/** How far ahead a pickup can be booked. The API enforces the same limit. */
+export const MAX_PICKUP_DAYS_AHEAD = 365;
 
-  return new Date(now.getTime() - offset).toISOString().slice(0, 16);
+/** A date as local time in the `YYYY-MM-DDTHH:mm` format used by datetime-local inputs. */
+function toDateTimeLocal(date: Date): string {
+  const offset = date.getTimezoneOffset() * 60_000;
+
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+/**
+ * The earliest pickup the form offers: the current minute, truncated.
+ * Submit validation compares against this same value, so the first slot the
+ * picker allows is never rejected.
+ */
+export function getMinimumDateTime(now: Date = new Date()): string {
+  return toDateTimeLocal(now);
+}
+
+/** The latest pickup the form offers, MAX_PICKUP_DAYS_AHEAD from now. */
+export function getMaximumDateTime(now: Date = new Date()): string {
+  // Fixed 24-hour days, the same arithmetic the API uses, so a DST shift
+  // cannot make the form allow a time the API rejects.
+  return toDateTimeLocal(
+    new Date(now.getTime() + MAX_PICKUP_DAYS_AHEAD * 24 * 60 * 60_000),
+  );
 }
 
 /** Reads a file and returns its contents as base64, without the data URL prefix. */
