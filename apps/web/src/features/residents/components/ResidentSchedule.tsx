@@ -356,7 +356,7 @@ export default function ResidentSchedule(): React.ReactNode {
                 <select
                   value={currentMonth}
                   onChange={handleMonthChange}
-                  className="h-11 w-full max-w-100 rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none"
+                  className="h-11 w-full min-w-0 max-w-100 rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none"
                 >
                   {MONTHS.map((month, index) => (
                     <option
@@ -371,7 +371,7 @@ export default function ResidentSchedule(): React.ReactNode {
                 <select
                   value={currentYear}
                   onChange={handleYearChange}
-                  className="h-11 w-full max-w-100 rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none"
+                  className="h-11 w-20 shrink-0 rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none sm:w-24"
                 >
                   {years.map((year) => (
                     <option
