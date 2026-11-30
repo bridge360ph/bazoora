@@ -151,6 +151,22 @@ export default function ResidentLayout() {
           </h2>
           <div className="ml-auto flex items-center gap-4">
             <NotificationBell />
+            {/* On phones the sidebar footer is hidden, so its actions live here. */}
+            <NavLink
+              to="/resident/settings"
+              aria-label="Settings"
+              className="rounded-lg p-2 text-gray-400 transition hover:bg-white/10 hover:text-white md:hidden"
+            >
+              <Settings className="h-4 w-4" />
+            </NavLink>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              aria-label="Sign Out"
+              className="rounded-lg p-2 text-gray-400 transition hover:bg-white/10 hover:text-white md:hidden"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
             <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-xs font-black text-gray-700 dark:text-gray-300">
               {userInitials}
             </div>
