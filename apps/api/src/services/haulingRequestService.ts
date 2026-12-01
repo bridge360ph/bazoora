@@ -40,6 +40,22 @@ export const DENIAL_REASON_MAX_LENGTH = 500;
 export class InvalidDenialReasonError extends Error {}
 
 /**
+ * Leeway at either bound of the pickup date: the form's minimum is the minute
+ * it was rendered, and the client clock may run a little behind or ahead.
+ */
+const PICKUP_DATE_GRACE_MS = 5 * 60_000;
+
+/** How far ahead a pickup can be booked. The web form uses the same limit. */
+const MAX_PICKUP_DAYS_AHEAD = 365;
+const MAX_PICKUP_AHEAD_MS = MAX_PICKUP_DAYS_AHEAD * 24 * 60 * 60_000;
+
+/**
+ * Thrown when a new request asks for a pickup that has already passed, or one
+ * so far ahead it would sit in the admin queue indefinitely.
+ */
+export class InvalidPickupDateError extends Error {}
+
+/**
  * Thrown when a route cannot be assigned to a hauling request. Carries the
  * HTTP status so the route handler can answer 404 or 409 instead of 500.
  */
@@ -186,6 +202,21 @@ export async function createHaulingRequest(
   data: CreateHaulingRequestInput,
   userId: string,
 ) {
+  // The route schema only checks the format, so a pickup date from last year
+  // (or the year 3000) would otherwise be filed and sit in the admin queue.
+  const pickupDate = new Date(data.pickupDate);
+  const now = Date.now();
+
+  if (pickupDate.getTime() < now - PICKUP_DATE_GRACE_MS) {
+    throw new InvalidPickupDateError("Pickup date cannot be in the past");
+  }
+
+  if (pickupDate.getTime() > now + MAX_PICKUP_AHEAD_MS + PICKUP_DATE_GRACE_MS) {
+    throw new InvalidPickupDateError(
+      `Pickup date must be within the next ${MAX_PICKUP_DAYS_AHEAD} days`,
+    );
+  }
+
   const request = await prisma.$transaction(async (tx) => {
     const sequence = await getNextSequence(
       tx,
@@ -218,7 +249,7 @@ export async function createHaulingRequest(
 
         wasteType: data.wasteType,
 
-        pickupDate: new Date(data.pickupDate),
+        pickupDate,
 
         // Only a URL we issued for this feature is stored; anything else
         // (another site, a javascript: URL) becomes null.
