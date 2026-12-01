@@ -24,6 +24,7 @@ import type { MapMarker, MapRoute } from "@/components/map/smart-map";
 import { toast } from "sonner";
 
 import { CurrentStopCard } from "./CurrentStopCard";
+import { formatWasteType } from "@/features/route-management/routeFilters.constants";
 import { RouteSummaryStats } from "./RouteSummaryStats";
 import { ReportIssueModal } from "./ReportIssueModal";
 
@@ -58,6 +59,7 @@ export default function EcoAideRoute(): React.ReactNode {
   const watchIdRef = useRef<number | null>(null);
 
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState<boolean>(false);
+  const [isResettingRun, setIsResettingRun] = useState<boolean>(false);
 
   useEffect(() => {
     gpsPosRef.current = gpsPos;
@@ -132,7 +134,19 @@ export default function EcoAideRoute(): React.ReactNode {
         const isDbCompleted = currentAssigned?.status === "Completed";
         setRouteCompleted(isDbCompleted);
 
-        if (currentAssigned?.waypoints) {
+        // Routes saved with map positions are used as is, with no lookups.
+        if (currentAssigned?.stopLocations && currentAssigned.stopLocations.length > 0) {
+          setStops(
+            currentAssigned.stopLocations.map((stop, i) => ({
+              id: `stop-${i + 1}`,
+              name: stop.name,
+              address: stop.address || stop.name,
+              lat: stop.lat,
+              lng: stop.lng,
+              status: isDbCompleted ? "completed" : i === 0 ? "active" : "pending",
+            })),
+          );
+        } else if (currentAssigned?.waypoints) {
           setIsGeocodingStops(true);
           const rawStops = currentAssigned.waypoints
             .split(",")
@@ -419,7 +433,11 @@ export default function EcoAideRoute(): React.ReactNode {
               stopName={activeStop.name}
               stopIndex={activeStopIndex >= 0 ? activeStopIndex : 0}
               address={activeStop.address}
-              wasteType={assignedRoute?.wasteType}
+              wasteType={
+                assignedRoute?.wasteType
+                  ? formatWasteType(assignedRoute.wasteType)
+                  : undefined
+              }
               isCollecting={isCollecting}
               onComplete={() => markStopCompleted(activeStop.id)}
               onReportIssue={() => setIsIssueModalOpen(true)}
@@ -517,9 +535,15 @@ export default function EcoAideRoute(): React.ReactNode {
                   <p className="text-xs font-bold text-emerald-800">All stops completed successfully.</p>
                 </div>
                 <Button
+                  loading={isResettingRun}
                   onClick={async () => {
-                    await updateBackendRouteStatus("Not Started");
-                    await loadAssignedRoute(true);
+                    setIsResettingRun(true);
+                    try {
+                      await updateBackendRouteStatus("Not Started");
+                      await loadAssignedRoute(true);
+                    } finally {
+                      setIsResettingRun(false);
+                    }
                   }}
                   style={{ color: "#1f2937", backgroundColor: "#f3f4f6" }}
                   className="h-11 w-full rounded-2xl border border-gray-200 text-xs font-bold shadow-sm transition-colors hover:bg-gray-200"

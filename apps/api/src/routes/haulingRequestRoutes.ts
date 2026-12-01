@@ -1,6 +1,8 @@
 import type { FastifyPluginCallback, FastifyReply } from "fastify";
 import type {
+  AssignHaulingRequestRouteInput,
   CreateHaulingRequestInput,
+  CreatePaidHaulingRouteInput,
   PresignedUploadUrlRequest,
 } from "@bazoora/shared";
 
@@ -10,18 +12,26 @@ import {
 } from "../lib/auth.js";
 import { UnsupportedUploadTypeError } from "../lib/s3ImageUpload.js";
 import {
+  assignHaulingRequestRouteSchema,
   createHaulingRequestSchema,
+  createPaidHaulingRouteSchema,
   denyHaulingRequestSchema,
   haulingRequestParamsSchema,
   haulingRequestPhotoUploadSchema,
 } from "../schemas/haulingRequest.schema.js";
 import {
   approveHaulingRequest,
+  assignHaulingRequestRoute,
   createHaulingRequest,
   createHaulingRequestPhotoUpload,
+  createPaidRouteForRequest,
   denyHaulingRequest,
+  getHaulingFeasibility,
   getHaulingRequests,
+  getHaulingRouteOptions,
+  getMyRouteHaulingStops,
   HaulingRequestNotPendingError,
+  HaulingRouteError,
   InvalidDenialReasonError,
   InvalidPickupDateError,
 } from "../services/haulingRequestService.js";
@@ -47,7 +57,29 @@ async function sendDecisionError(reply: FastifyReply, error: unknown) {
     return reply.status(400).send({ message: error.message });
   }
 
+  if (error instanceof HaulingRouteError) {
+    return reply.status(error.statusCode).send({ message: error.message });
+  }
+
   throw error;
+}
+
+/**
+ * Approve takes an optional { routeId } body. Existing callers send no body
+ * at all, so it is read by hand instead of through a required body schema.
+ */
+function readOptionalRouteId(body: unknown): string | null | undefined {
+  if (body === null || typeof body !== "object" || !("routeId" in body)) {
+    return undefined;
+  }
+
+  const { routeId } = body;
+
+  if (routeId === null || typeof routeId === "string") {
+    return routeId === "" ? null : routeId;
+  }
+
+  return undefined;
 }
 
 export const haulingRequestRoutes: FastifyPluginCallback = (
@@ -156,7 +188,11 @@ export const haulingRequestRoutes: FastifyPluginCallback = (
       const { id } = request.params as { id: string };
 
       try {
-        const result = await approveHaulingRequest(id, request.user.sub);
+        const result = await approveHaulingRequest(
+          id,
+          request.user.sub,
+          readOptionalRouteId(request.body),
+        );
 
         if (!result) {
           return reply.status(404).send({
@@ -188,6 +224,126 @@ export const haulingRequestRoutes: FastifyPluginCallback = (
         const result = await denyHaulingRequest(
           id,
           denialReason,
+          request.user.sub,
+        );
+
+        if (!result) {
+          return reply.status(404).send({
+            message: "Hauling request not found",
+          });
+        }
+
+        return result;
+      } catch (error) {
+        return sendDecisionError(reply, error);
+      }
+    },
+  );
+
+  // One-time Paid route for a single hauling request.
+  app.post(
+    "/paid-route",
+    {
+      schema: createPaidHaulingRouteSchema,
+      preHandler: [
+        authGuard,
+        requireRole(...adminRoles),
+      ],
+    },
+    async (request, reply) => {
+      try {
+        const route = await createPaidRouteForRequest(
+          request.body as CreatePaidHaulingRouteInput,
+          request.user.sub,
+        );
+
+        return reply.code(201).send(route);
+      } catch (error) {
+        return sendDecisionError(reply, error);
+      }
+    },
+  );
+
+  // Today's hauling stops for the driver or eco-aide on a route. Registered
+  // as a static path, so Fastify matches it before "/:id/..." routes.
+  app.get(
+    "/my-route-stops",
+    {
+      preHandler: [
+        authGuard,
+        requireRole("DRIVER", "ECO_AIDE"),
+      ],
+    },
+    async (request) => {
+      return getMyRouteHaulingStops(request.user.sub, request.user.role);
+    },
+  );
+
+  app.get(
+    "/:id/route-options",
+    {
+      schema: haulingRequestParamsSchema,
+      preHandler: [
+        authGuard,
+        requireRole(...adminRoles),
+      ],
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const options = await getHaulingRouteOptions(id);
+
+      if (!options) {
+        return reply.status(404).send({
+          message: "Hauling request not found",
+        });
+      }
+
+      return options;
+    },
+  );
+
+  // Checks a request against the pickup date and free trucks
+  // before it is approved or put on a Paid route.
+  app.get(
+    "/:id/feasibility",
+    {
+      schema: haulingRequestParamsSchema,
+      preHandler: [
+        authGuard,
+        requireRole(...adminRoles),
+      ],
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = await getHaulingFeasibility(id);
+
+      if (!result) {
+        return reply.status(404).send({
+          message: "Hauling request not found",
+        });
+      }
+
+      return result;
+    },
+  );
+
+  app.patch(
+    "/:id/route",
+    {
+      schema: assignHaulingRequestRouteSchema,
+      preHandler: [
+        authGuard,
+        requireRole(...adminRoles),
+      ],
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { routeId } = request.body as AssignHaulingRequestRouteInput;
+
+      try {
+        const result = await assignHaulingRequestRoute(
+          id,
+          routeId,
           request.user.sub,
         );
 

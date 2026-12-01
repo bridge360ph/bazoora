@@ -4,7 +4,7 @@ import { apiClient } from "@/lib/api-client";
 import { geocode } from "@/lib/geocoding";
 import type { Route } from "@bazoora/shared";
 
-import type { Stop } from "../types";
+import { ROUTE_WASTE_TYPE_LABELS, type Stop } from "../types";
 
 interface UseAssignedDriverRouteResult {
   truckId: string | null;
@@ -85,6 +85,26 @@ export function useAssignedDriverRoute(
 
         setAssignedRoute(route);
 
+        // Routes saved with map positions are used as is, with no lookups.
+        if (route.stopLocations && route.stopLocations.length > 0) {
+          setStops(
+            route.stopLocations.map((stop, i) => ({
+              stopNumber: String(i + 1).padStart(2, "0"),
+              status: i === 0 ? "NOW" : "UPCOMING",
+              statusLabel: i === 0 ? "NOW" : "UPCOMING",
+              barangay: route.barangay || "Assigned Area",
+              name: stop.name,
+              address: stop.address || stop.name,
+              lat: stop.lat,
+              lng: stop.lng,
+              wasteType: ROUTE_WASTE_TYPE_LABELS[route.wasteType],
+              volume: "—",
+              priority: "Medium",
+            })),
+          );
+          return;
+        }
+
         const rawStops = route.waypoints
           ? route.waypoints
               .split(",")
@@ -149,7 +169,7 @@ export function useAssignedDriverRoute(
             address: stopName,
             lat: position.lat,
             lng: position.lng,
-            wasteType: route.wasteType,
+            wasteType: ROUTE_WASTE_TYPE_LABELS[route.wasteType],
             volume: "—",
             priority: "Medium",
           });

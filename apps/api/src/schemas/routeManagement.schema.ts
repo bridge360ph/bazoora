@@ -10,6 +10,8 @@ export const routeManagementParamsSchema = {
   },
 } as const;
 
+import type { RouteStopLocation } from "@bazoora/shared";
+
 export interface CreateRouteBody {
   name: string;
   barangay: string;
@@ -20,6 +22,8 @@ export interface CreateRouteBody {
   routeType: string;
   // Optional to match the schema, which does not list it as required.
   assignedEcoAideId?: string | null;
+  stopLocations?: RouteStopLocation[];
+  collectionDate?: string | null;
 }
 
 export interface UpdateRouteBody {
@@ -31,6 +35,8 @@ export interface UpdateRouteBody {
   startTime?: string;
   routeType?: string;
   assignedEcoAideId?: string | null;
+  stopLocations?: RouteStopLocation[];
+  collectionDate?: string | null;
 }
 
 export const createRouteSchema = {
@@ -58,6 +64,7 @@ export const createRouteSchema = {
       },
       wasteType: {
         type: "string",
+        enum: ["BIODEGRADABLE", "RESIDUAL", "NON_BIODEGRADABLE", "HAZARDOUS"],
       },
       collectionDay: {
         type: "string",
@@ -67,9 +74,30 @@ export const createRouteSchema = {
       },
       routeType: {
         type: "string",
+        enum: ["Free", "Paid"],
+      },
+      collectionDate: {
+        type: ["string", "null"],
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$",
       },
       assignedEcoAideId: {
         type: ["string", "null"],
+      },
+      stopLocations: {
+        type: "array",
+        minItems: 1,
+        maxItems: 50,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["name", "address", "lat", "lng"],
+          properties: {
+            name: { type: "string", minLength: 1, maxLength: 200 },
+            address: { type: "string", maxLength: 500 },
+            lat: { type: "number", minimum: -90, maximum: 90 },
+            lng: { type: "number", minimum: -180, maximum: 180 },
+          },
+        },
       },
     },
   },
@@ -95,6 +123,7 @@ export const updateRouteSchema = {
       },
       wasteType: {
         type: "string",
+        enum: ["BIODEGRADABLE", "RESIDUAL", "NON_BIODEGRADABLE", "HAZARDOUS"],
       },
       collectionDay: {
         type: "string",
@@ -105,9 +134,29 @@ export const updateRouteSchema = {
       assignedEcoAideId: {
         type: ["string", "null"],
       },
+      stopLocations: {
+        type: "array",
+        minItems: 1,
+        maxItems: 50,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["name", "address", "lat", "lng"],
+          properties: {
+            name: { type: "string", minLength: 1, maxLength: 200 },
+            address: { type: "string", maxLength: 500 },
+            lat: { type: "number", minimum: -90, maximum: 90 },
+            lng: { type: "number", minimum: -180, maximum: 180 },
+          },
+        },
+      },
       routeType: {
         type: "string",
-        minLength: 3,
+        enum: ["Free", "Paid"],
+      },
+      collectionDate: {
+        type: ["string", "null"],
+        pattern: "^\\d{4}-\\d{2}-\\d{2}$",
       },
     },
   },

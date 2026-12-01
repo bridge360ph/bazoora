@@ -111,6 +111,10 @@ model Truck {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
   driverLocations  DriverLocation[] @relation("TruckLocations")
+  // The driver's stops for the route they are running, with each stop's
+  // progress. Saved by the driver app and cleared when the route is
+  // finished. Kept in the database so a restart of the API does not wipe it.
+  plannedRoute     Json?
 }
 
 model Route {
@@ -119,12 +123,20 @@ model Route {
   name              String
   barangay          String
   waypoints         String // Comma separated list of stops/waypoints
-  wasteType         String // "Regular" | "Recyclable" | "Regular/Non-Recyclable"
+  // Exact map position of each stop, in order: [{ name, address, lat, lng }].
+  // Picked on a map when the route is created or edited. Null on routes made
+  // before this existed, which fall back to looking up the waypoint names.
+  stopLocations     Json?
+  wasteType         String // "BIODEGRADABLE" | "RESIDUAL" | "NON_BIODEGRADABLE" | "HAZARDOUS"
   collectionDay     String // "Sunday" | "Monday" ...
   startTime         String
   status            String   @default("Not Started") // "In Progress" | "Completed" | "Not Started"
   stops             Int      @default(0)
+  // "Free": the regular collection that runs every week on collectionDay.
+  // "Paid": a one-time route built from approved hauling requests, run on
+  // collectionDate (collectionDay is then that date's weekday).
   routeType         String
+  collectionDate    DateTime?
   assignedEcoAideId String?  @unique
   assignedEcoAide   User?    @relation("AssignedEcoAide", fields: [assignedEcoAideId], references: [id])
   assignedTruckId   String?  @unique
@@ -132,6 +144,7 @@ model Route {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   incidentReports   IncidentReport[] @relation("RouteIncidentReports")
+  haulingRequests   HaulingRequest[] @relation("RouteHaulingRequests")
 }
 
 model UserSettingsProfile {
@@ -146,6 +159,9 @@ model UserSettingsProfile {
   cityMunicipality   String?
   province           String?
   postalCode         String?
+  // Map position of the saved address, placed by the user in Settings.
+  latitude           Float?
+  longitude          Float?
   emailNotifications Boolean  @default(true)
   pushNotifications  Boolean  @default(true)
   dailySummary       Boolean  @default(false)
@@ -190,6 +206,12 @@ model HaulingRequest {
   userId         String
   orgId          String?
   requestAddress String
+  // Map positions of the pickup stops, in the order the resident listed
+  // them: [{ address, lat, lng }]. Null for requests made before this.
+  pickupLocations Json?
+  // True when the resident wants the stops collected in the order listed.
+  // False lets the admin reorder them with Optimize Checkpoints.
+  keepStopOrder  Boolean              @default(false)
   senderType     SenderType
   wasteType      WasteType
   imageUrl       String?
@@ -200,8 +222,17 @@ model HaulingRequest {
   denialReason   String?
   note           String?
   archived       Boolean              @default(false)
+  // Set when an admin assigns an approved request to a collection route.
+  // Cleared automatically if the route is deleted.
+  routeId        String?
+  // When the request was put on its current route. The scheduled collection
+  // is never earlier than this, so a late approval never names a past date.
+  routeAssignedAt DateTime?
+  route          Route?               @relation("RouteHaulingRequests", fields: [routeId], references: [id], onDelete: SetNull)
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
+
+  @@index([routeId])
 }
 
 model EcoAideProfile {

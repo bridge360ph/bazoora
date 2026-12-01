@@ -8,6 +8,7 @@ import type { RouteStatus } from "@bazoora/shared";
 import type {
   RouteFormValue,
 } from "./route.types.ts";
+import { toStopLocations, waypointsFromStops } from "./route.types.ts";
 
 /**
  * Route-management API calls.
@@ -45,13 +46,34 @@ export async function fetchRoutes(): Promise<Route[]> {
   }
 }
 
+/**
+ * The route endpoints reject unknown fields, and the truck is assigned
+ * through its own endpoint, so the form's truck pick is left out here.
+ */
+function toRoutePayload({
+  assignedTruckId,
+  stops,
+  collectionDate,
+  ...payload
+}: RouteFormValue) {
+  void assignedTruckId;
+
+  return {
+    ...payload,
+    waypoints: waypointsFromStops(stops),
+    stopLocations: toStopLocations(stops),
+    // Only Paid routes have a date; the API sets their weekday from it.
+    collectionDate: payload.routeType === "Paid" ? collectionDate : null,
+  };
+}
+
 export async function createRouteRequest(
   formValue: RouteFormValue,
 ): Promise<Route> {
   try {
     const response = await apiClient.post<Route>(
       "/routes",
-      formValue,
+      toRoutePayload(formValue),
     );
 
     return response.data;
@@ -67,7 +89,7 @@ export async function updateRouteRequest(
   try {
     const response = await apiClient.patch<Route>(
       `/routes/${routeId}`,
-      formValue,
+      toRoutePayload(formValue),
     );
 
     return response.data;
@@ -89,5 +111,13 @@ export async function updateRouteStatusRequest(
     return response.data;
   } catch (error) {
     throw toApiError(error, "Failed to update route status");
+  }
+}
+
+export async function deleteRouteRequest(routeId: string): Promise<void> {
+  try {
+    await apiClient.delete(`/routes/${routeId}`);
+  } catch (error) {
+    throw toApiError(error, "Failed to delete route");
   }
 }

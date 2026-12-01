@@ -18,6 +18,8 @@ import {
 } from "../schemas/routeManagement.schema.js";
 import {
   createRoute,
+  RouteScheduleClashError,
+  deleteRoute,
   getRouteAssignment,
   getRouteById,
   getRouteForUser,
@@ -137,9 +139,11 @@ export function routeManagementRoutes(
 
         return reply.send(route);
       } catch (error) {
-        return reply.status(400).send({
-          message: (error as Error).message,
-        });
+        return reply
+          .status(error instanceof RouteScheduleClashError ? 409 : 400)
+          .send({
+            message: (error as Error).message,
+          });
       }
     },
   );
@@ -241,10 +245,46 @@ export function routeManagementRoutes(
 
         return reply.send(route);
       } catch (error) {
-        return reply.status(400).send({
-          message: (error as Error).message,
+        return reply
+          .status(error instanceof RouteScheduleClashError ? 409 : 400)
+          .send({
+            message: (error as Error).message,
+          });
+      }
+    },
+  );
+
+
+  app.delete(
+    "/:id",
+    {
+      schema: routeManagementParamsSchema,
+      preHandler: [
+        authGuard,
+        requireRole(...routeAdminRoles),
+      ],
+    },
+    async (request, reply) => {
+      const { id } = request.params as {
+        id: string;
+      };
+
+      const result = await deleteRoute(id, request.user.sub);
+
+      if (result === "not_found") {
+        return reply.status(404).send({
+          message: "Route not found",
         });
       }
+
+      if (result === "in_progress") {
+        return reply.status(409).send({
+          message:
+            "This route is in progress and cannot be deleted until it is completed.",
+        });
+      }
+
+      return reply.send({ id });
     },
   );
 }

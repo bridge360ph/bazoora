@@ -1,9 +1,18 @@
 import { prisma } from "@bazoora/db";
+import { Prisma } from "@prisma/client";
 import type { Route } from "@prisma/client";
-import type { RouteStatus } from "@bazoora/shared";
+import type { RouteStatus, RouteStopLocation } from "@bazoora/shared";
 import { getNextSequence } from "../lib/counter.js";
 import { mapRouteToResponse } from "../lib/routeManagementMapper.js";
-import { routeEcoAideInclude } from "../lib/routeIncludes.js";
+import { routeAssignmentInclude } from "../lib/routeIncludes.js";
+import { HaulingRequestStatus } from "@prisma/client";
+import {
+  createDirectNotification,
+  emitNotificationCreated,
+  HAULING_NOTIFICATION_TYPES,
+} from "../lib/userNotifications.js";
+import { describeRequest } from "./haulingRequestService.js";
+import { generateRouteNumber } from "../lib/displayId.js";
 
 type CreateRouteInput = Pick<
   Route,
@@ -15,7 +24,11 @@ type CreateRouteInput = Pick<
   | "startTime"
   | "routeType"
 > &
-  Partial<Pick<Route, "assignedEcoAideId">>;
+  Partial<Pick<Route, "assignedEcoAideId">> & {
+    stopLocations?: RouteStopLocation[];
+    /** YYYY-MM-DD; required for Paid routes, ignored for Free ones. */
+    collectionDate?: string | null;
+  };
 
 type UpdateRouteInput = Partial<
   Pick<
@@ -29,11 +42,142 @@ type UpdateRouteInput = Partial<
     | "routeType"
     | "assignedEcoAideId"
   >
->;
+> & {
+  stopLocations?: RouteStopLocation[];
+  collectionDate?: string | null;
+};
+
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/** "2026-11-12" as a Date at midnight UTC, which stores the calendar day. */
+function parseCollectionDate(value: string): Date {
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(date.getTime())) {
+    throw new Error("Collection date must be a valid date (YYYY-MM-DD)");
+  }
+
+  return date;
+}
+
+/**
+ * Free routes run every week on collectionDay and have no collection date.
+ * Paid routes run once on collectionDate; their collectionDay is set to that
+ * date's weekday so pages that read the weekday stay correct.
+ */
+function resolveRouteSchedule(
+  routeType: string,
+  collectionDate: string | null | undefined,
+  collectionDay: string | undefined,
+): { collectionDate: Date | null; collectionDay?: string } {
+  if (routeType !== "Paid") {
+    return {
+      collectionDate: null,
+      ...(collectionDay !== undefined && { collectionDay }),
+    };
+  }
+
+  if (!collectionDate) {
+    throw new Error("Collection date is required for paid routes");
+  }
+
+  const date = parseCollectionDate(collectionDate);
+
+  return {
+    collectionDate: date,
+    collectionDay: WEEKDAYS[date.getUTCDay()] ?? "Monday",
+  };
+}
+
+/**
+ * Thrown when a weekly route would share its barangay, collection day and
+ * start time with another weekly route. The route handlers answer 409.
+ */
+export class RouteScheduleClashError extends Error {}
+
+function normalizeBarangay(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** "7:00" and "07:00" are the same start time. */
+function normalizeTime(value: string): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
+  return match ? `${match[1]?.padStart(2, "0")}:${match[2]}` : value.trim();
+}
+
+/**
+ * Weekly (Free) routes in one barangay with the same waste type cannot run
+ * on the same day at the same start time. Paid routes are one-time and are
+ * not checked.
+ */
+async function assertNoScheduleClash(
+  slot: {
+    barangay: string;
+    wasteType: string;
+    collectionDay: string;
+    startTime: string;
+  },
+  excludeRouteId?: string,
+) {
+  const sameDay = await prisma.route.findMany({
+    where: {
+      routeType: { not: "Paid" },
+      wasteType: slot.wasteType,
+      collectionDay: slot.collectionDay,
+      ...(excludeRouteId && { id: { not: excludeRouteId } }),
+    },
+    select: {
+      routeNumber: true,
+      name: true,
+      barangay: true,
+      startTime: true,
+    },
+  });
+
+  const clash = sameDay.find(
+    (route) =>
+      normalizeBarangay(route.barangay) === normalizeBarangay(slot.barangay) &&
+      normalizeTime(route.startTime) === normalizeTime(slot.startTime),
+  );
+
+  if (clash) {
+    throw new RouteScheduleClashError(
+      `This barangay already has a route for this waste type every ${slot.collectionDay} at this time (${generateRouteNumber(clash.routeNumber)} ${clash.name}). Change the waste type, collection day or start time.`,
+    );
+  }
+}
+
+export type RouteCreatedHook = (
+  tx: Prisma.TransactionClient,
+  route: Route,
+) => Promise<void>;
+
+/**
+ * Builds the comma separated waypoints text from map-placed stops, so pages
+ * that still read `waypoints` keep working. Commas inside a stop name would
+ * split it into two stops, so they are replaced.
+ */
+function waypointsFromStops(stops: RouteStopLocation[]): string {
+  return stops
+    .map((stop) => stop.name.replace(/,/g, " ").replace(/\s+/g, " ").trim())
+    .join(", ");
+}
+
+function toJson(stops: RouteStopLocation[]): Prisma.InputJsonValue {
+  return stops as unknown as Prisma.InputJsonValue;
+}
 
 
 function validateRouteFields(
-  data: Partial<CreateRouteInput>,
+  data: Partial<Omit<CreateRouteInput, "collectionDate" | "stopLocations">>,
 ) {
   const minLengthFields = [
     {
@@ -106,7 +250,7 @@ export async function getRoutes() {
         routeNumber: "desc",
       },
     ],
-    include: routeEcoAideInclude,
+    include: routeAssignmentInclude,
   });
 
   return routes.map(mapRouteToResponse);
@@ -160,7 +304,7 @@ export async function getRouteForUser(userId: string, role: string) {
       where: {
         assignedEcoAideId: userId,
       },
-      include: routeEcoAideInclude,
+      include: routeAssignmentInclude,
     });
 
     return route ? mapRouteToResponse(route) : null;
@@ -173,7 +317,7 @@ export async function getRouteForUser(userId: string, role: string) {
           assignedDriverId: userId,
         },
       },
-      include: routeEcoAideInclude,
+      include: routeAssignmentInclude,
     });
 
     return route ? mapRouteToResponse(route) : null;
@@ -187,7 +331,7 @@ export async function getRouteById(id: string) {
     where: {
       id,
     },
-    include: routeEcoAideInclude,
+    include: routeAssignmentInclude,
   });
 
   if (!route) {
@@ -198,10 +342,31 @@ export async function getRouteById(id: string) {
 }
 
 
+/**
+ * `onCreated` runs inside the same transaction as the insert, so work that
+ * must succeed together with the new route (such as linking hauling
+ * requests to it) is rolled back with it on failure.
+ */
 export async function createRoute(
-  data: CreateRouteInput,
+  input: CreateRouteInput,
+  onCreated?: RouteCreatedHook,
 ) {
+  const { stopLocations, collectionDate, ...rest } = input;
+  const schedule = resolveRouteSchedule(
+    rest.routeType,
+    collectionDate,
+    rest.collectionDay,
+  );
+  const fields = { ...rest, ...schedule };
+  const data = stopLocations?.length
+    ? { ...fields, waypoints: waypointsFromStops(stopLocations) }
+    : fields;
+
   validateRouteFields(data);
+
+  if (data.routeType !== "Paid") {
+    await assertNoScheduleClash(data);
+  }
 
   const duplicateRoute = await prisma.route.findFirst({
     where: {
@@ -233,15 +398,24 @@ export async function createRoute(
         "route",
       );
 
-      return tx.route.create({
+      const created = await tx.route.create({
         data: {
           ...data,
+          ...(stopLocations?.length && {
+            stopLocations: toJson(stopLocations),
+          }),
           routeNumber,
           status: "Not Started",
           stops: stopCount,
         },
-        include: routeEcoAideInclude,
+        include: routeAssignmentInclude,
       });
+
+      if (onCreated) {
+        await onCreated(tx, created);
+      }
+
+      return created;
     },
   );
 
@@ -251,8 +425,10 @@ export async function createRoute(
 
 export async function updateRoute(
   id: string,
-  data: UpdateRouteInput,
+  input: UpdateRouteInput,
 ) {
+  const { stopLocations, collectionDate, ...rest } = input;
+
   const existingRoute =
     await prisma.route.findUnique({
       where: {
@@ -264,7 +440,46 @@ export async function updateRoute(
     return null;
   }
 
+  // Re-check the schedule against the route's current values for any field
+  // the request leaves out, so switching Free/Paid stays consistent.
+  const scheduleTouched =
+    rest.routeType !== undefined ||
+    collectionDate !== undefined ||
+    rest.collectionDay !== undefined;
+  const schedule = scheduleTouched
+    ? resolveRouteSchedule(
+        rest.routeType ?? existingRoute.routeType,
+        collectionDate !== undefined
+          ? collectionDate
+          : existingRoute.collectionDate?.toISOString().slice(0, 10),
+        rest.collectionDay ?? existingRoute.collectionDay,
+      )
+    : null;
+
+  const fields = schedule ? { ...rest, ...schedule } : rest;
+  const data = stopLocations?.length
+    ? { ...fields, waypoints: waypointsFromStops(stopLocations) }
+    : fields;
+
   validateRouteFields(data);
+
+  const finalRoute = {
+    routeType: data.routeType ?? existingRoute.routeType,
+    barangay: data.barangay ?? existingRoute.barangay,
+    wasteType: data.wasteType ?? existingRoute.wasteType,
+    collectionDay: data.collectionDay ?? existingRoute.collectionDay,
+    startTime: data.startTime ?? existingRoute.startTime,
+  };
+  const slotTouched =
+    data.routeType !== undefined ||
+    data.barangay !== undefined ||
+    data.wasteType !== undefined ||
+    data.collectionDay !== undefined ||
+    data.startTime !== undefined;
+
+  if (slotTouched && finalRoute.routeType !== "Paid") {
+    await assertNoScheduleClash(finalRoute, id);
+  }
 
   const route =
     await prisma.route.update({
@@ -283,6 +498,12 @@ export async function updateRoute(
           stops: getStopCount(
             data.waypoints,
           ),
+          // New stops replace the saved positions. Waypoints edited as plain
+          // text no longer match the old positions, so those are cleared and
+          // the pages fall back to looking the names up.
+          stopLocations: stopLocations?.length
+            ? toJson(stopLocations)
+            : Prisma.DbNull,
         }),
         ...(data.wasteType !== undefined && {
           wasteType: data.wasteType,
@@ -296,11 +517,14 @@ export async function updateRoute(
         ...(data.routeType !== undefined && {
           routeType: data.routeType,
         }),
+        ...(schedule && {
+          collectionDate: schedule.collectionDate,
+        }),
         ...(data.assignedEcoAideId !== undefined && {
           assignedEcoAideId: data.assignedEcoAideId,
         }),
       },
-      include: routeEcoAideInclude,
+      include: routeAssignmentInclude,
     });
 
   return mapRouteToResponse(route);
@@ -330,8 +554,86 @@ export async function updateRouteStatus(
       data: {
         status,
       },
-      include: routeEcoAideInclude,
+      include: routeAssignmentInclude,
     });
 
   return mapRouteToResponse(route);
+}
+
+export type DeleteRouteResult = "deleted" | "not_found" | "in_progress";
+
+/**
+ * Deletes a route. A route that is in progress is refused so a collection
+ * that is happening is never removed from under its driver and eco-aide.
+ * The assigned truck and eco-aide are freed automatically because the
+ * columns live on Route. Incident reports and hauling requests keep their
+ * data with the route link cleared (both foreign keys are ON DELETE SET
+ * NULL), so approved requests go back to "no route yet". Each of those
+ * requesters is told, the same way as when an admin takes a request off a
+ * route.
+ */
+export async function deleteRoute(
+  id: string,
+  deletedBy: string,
+): Promise<DeleteRouteResult> {
+  const result = await prisma.$transaction(async (tx) => {
+    // Read before the delete, which clears their route link.
+    const scheduled = await tx.haulingRequest.findMany({
+      where: {
+        routeId: id,
+        status: HaulingRequestStatus.APPROVED,
+        archived: false,
+      },
+      select: {
+        userId: true,
+        requestNumber: true,
+        wasteType: true,
+        pickupDate: true,
+      },
+    });
+
+    // One conditional write, so a route that goes In Progress at the same
+    // moment is never deleted out from under its driver.
+    const { count } = await tx.route.deleteMany({
+      where: {
+        id,
+        status: { not: "In Progress" },
+      },
+    });
+
+    if (count === 0) {
+      const exists = await tx.route.findUnique({
+        where: { id },
+        select: { id: true },
+      });
+
+      return {
+        outcome: (exists ? "in_progress" : "not_found") as DeleteRouteResult,
+        notifications: [],
+      };
+    }
+
+    const notifications = [];
+
+    for (const request of scheduled) {
+      notifications.push(
+        await createDirectNotification(tx, {
+          userId: request.userId,
+          createdById: deletedBy,
+          type: HAULING_NOTIFICATION_TYPES.scheduled,
+          title: "Collection schedule removed",
+          message: `${describeRequest(request)} is no longer on a collection route. You will be notified once it is scheduled again.`,
+        }),
+      );
+    }
+
+    return { outcome: "deleted" as DeleteRouteResult, notifications };
+  });
+
+  // Sent once the delete has committed.
+  for (const notification of result.notifications) {
+    emitNotificationCreated(notification);
+  }
+
+  return result.outcome;
 }

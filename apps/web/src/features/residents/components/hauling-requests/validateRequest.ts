@@ -5,8 +5,10 @@ import {
 } from "./constants";
 import type { PickupAddress, WasteType } from "./types";
 import {
+  DUPLICATE_PICKUP_MESSAGE,
   getMaximumDateTime,
   getMinimumDateTime,
+  isDuplicatePickup,
   MAX_PICKUP_DAYS_AHEAD,
 } from "./utils";
 
@@ -40,6 +42,14 @@ export function validateRequest({
 
   if (filled.some((item) => item.address.trim().length > MAX_ADDRESS_LENGTH)) {
     return `Each pickup address must be ${MAX_ADDRESS_LENGTH} characters or fewer.`;
+  }
+
+  if (
+    filled.some((item) =>
+      isDuplicatePickup(filled, item.id, item.address, item.position),
+    )
+  ) {
+    return DUPLICATE_PICKUP_MESSAGE;
   }
 
   if (filled.some((item) => !item.position)) {

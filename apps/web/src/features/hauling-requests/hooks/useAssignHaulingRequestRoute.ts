@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { approveHaulingRequest } from "../approveHaulingRequest";
+import { assignHaulingRequestRoute } from "../haulingRouteApi";
 
-export function useApproveHaulingRequest() {
+export function useAssignHaulingRequestRoute() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: approveHaulingRequest,
+    mutationFn: assignHaulingRequestRoute,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["hauling-requests"] });
     },
