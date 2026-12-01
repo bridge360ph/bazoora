@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import { Eye, EyeOff } from "lucide-react";
 import type { Route } from "@bazoora/shared";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Button, StatCard } from "@bazoora/ui";
@@ -950,6 +951,10 @@ function EditEcoAideModal({
 
   const isCreateMode = mode === "create";
 
+  // The admin hands this password to the new Eco-Aide, so let them check
+  // what they typed before saving.
+  const [showPassword, setShowPassword] = useState(false);
+
   // Records created before the structured address fields existed store the
   // whole address as one string, so region/province/city/barangay/ZIP start
   // empty here with nothing to prefill them from. Requiring them anyway would
@@ -1680,20 +1685,33 @@ function EditEcoAideModal({
               required
               error={errors.password}
             >
-              <input
-                type="password"
-                value={formValue.password}
-                autoComplete="new-password"
-                placeholder="Enter initial password"
-                aria-invalid={Boolean(errors.password)}
-                onChange={(event) => {
-                  updateField("password", event.target.value);
-                }}
-                onBlur={() => {
-                  validateOneField("password");
-                }}
-                className={getInputClassName("password")}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={formValue.password}
+                  autoComplete="new-password"
+                  placeholder="Enter initial password"
+                  aria-invalid={Boolean(errors.password)}
+                  onChange={(event) => {
+                    updateField("password", event.target.value);
+                  }}
+                  onBlur={() => {
+                    validateOneField("password");
+                  }}
+                  className={`${getInputClassName("password")} pr-10`}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPassword((current) => !current);
+                  }}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-gray-500 transition hover:text-gray-800"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </FormField>
           )}
         </div>
