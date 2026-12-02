@@ -105,9 +105,11 @@ export function AdminDashboard() {
           Overview
         </h2>
 
-        {/* Eco-Aide Availability table + Route Status Today panel, same 2:1 split */}
-        <div className="mb-5 grid grid-cols-3 gap-6">
-          <div className="col-span-2">
+        {/* Eco-Aide Availability table + Route Status Today panel, same 2:1 split
+            on large screens, stacked below that. min-w-0 lets the table scroll
+            inside its card instead of pushing the page wider. */}
+        <div className="mb-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="min-w-0 lg:col-span-2">
             <DashboardCard>
               <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
                 <span className="text-sm font-semibold">
