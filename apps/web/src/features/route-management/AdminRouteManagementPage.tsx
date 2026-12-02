@@ -383,7 +383,7 @@ export function AdminRouteManagementPage() {
         assignTruckMutation.isPending
 
   return (
-    <div className="p-6">
+    <div className="p-4 md:p-6">
       <div className="mb-6 flex justify-end">
         <Button onClick={openCreateModal}>+ Create Route</Button>
       </div>
@@ -475,7 +475,7 @@ export function AdminRouteManagementPage() {
           )}
         </div>
 
-        <div className="min-h-[420px] overflow-hidden rounded-xl bg-[#e8ece8]">
+        <div className="min-h-[240px] overflow-hidden rounded-xl bg-[#e8ece8] lg:min-h-[420px]">
           <MapPreviewPlaceholder />
         </div>
       </div>
