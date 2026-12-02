@@ -46,7 +46,11 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10 dark:bg-slate-950">
       <div className="w-full max-w-[420px] rounded-xl border border-gray-200 bg-white px-6 py-8 shadow-sm transition-colors dark:border-gray-800 dark:bg-gray-900 sm:px-8">
         <div className="mb-7 flex flex-col items-center gap-3 text-center">
-          <Logo className="h-10 w-auto" alt="Bazoora" />
+          {/* The logo is drawn in white for dark surfaces (like the sidebar), so
+              it sits on a brand-green tile here instead of the white card. */}
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand shadow-sm">
+            <Logo className="h-7 w-auto" alt="Bazoora" />
+          </div>
           <div>
             <h1 className="text-xl font-black tracking-wide text-brand">Welcome back</h1>
             <p className="mt-1 text-[13px] text-gray-500 dark:text-gray-400">
