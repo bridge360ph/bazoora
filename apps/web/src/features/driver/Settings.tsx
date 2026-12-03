@@ -8,6 +8,7 @@ import { Header } from "./shared/Header";
 import { BottomNav } from "./shared/BottomNav";
 import { Fab } from "./shared/Fab";
 import { useIsMobile } from "./shared/useIsMobile";
+import { useDriverIdentity } from "./shared/useDriverIdentity";
 import { layout, mainWrap } from "./shared/layoutStyles";
 
 type Tab = "account" | "notifications" | "system";
@@ -25,6 +26,7 @@ const labelClass = "text-xs font-bold opacity-60 mb-1.5";
 /* ---------------- COMPONENT ---------------- */
 export function Settings() {
   const navigate = useNavigate();
+  const driver = useDriverIdentity();
 
   const activeKey = "settings";
   const activeMobileKey = "settings";
@@ -115,17 +117,17 @@ export function Settings() {
                   <div className={isMobile ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
                     <div>
                       <div className={labelClass}>First Name</div>
-                      <input className={inputClass} defaultValue="Luz Anthony" />
+                      <input className={inputClass} defaultValue={driver.firstName} />
                     </div>
                     <div>
                       <div className={labelClass}>Last Name</div>
-                      <input className={inputClass} defaultValue="Miranda" />
+                      <input className={inputClass} defaultValue={driver.lastName} />
                     </div>
                   </div>
 
                   <div>
                     <div className={labelClass}>Email</div>
-                    <input className={inputClass} defaultValue="luimiranda@ecohaulers.com" />
+                    <input type="email" className={inputClass} defaultValue={driver.email} />
                   </div>
 
                   <div>

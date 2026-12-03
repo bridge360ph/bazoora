@@ -1,6 +1,7 @@
 import { Icon } from "./icons";
 import { icons } from "./iconData";
 import { navItems } from "./navConfig";
+import { useDriverIdentity } from "./useDriverIdentity";
 
 /* ---------------- NAV LIST (desktop sidebar links) ---------------- */
 export function NavList({
@@ -35,9 +36,9 @@ export function Sidebar({
   activeKey,
   isMobile,
   navOpen,
-  userName = "John Doe",
-  userUnit = "Unit #4029",
-  userInitials = "JD",
+  userName,
+  userUnit = "Driver",
+  userInitials,
   onNavigate,
   onClose,
 }: {
@@ -52,6 +53,8 @@ export function Sidebar({
 }) {
   // Sidebar drawer is desktop-only — mobile relies entirely on the bottom
   // nav + FAB, no hamburger/drawer at all.
+  const driver = useDriverIdentity();
+
   if (isMobile || !navOpen) return null;
 
   return (
@@ -68,10 +71,10 @@ export function Sidebar({
 
         <div className="flex items-center gap-2.5 pt-3.5 border-t border-white/10">
           <div className="w-[34px] h-[34px] rounded-full bg-[#e0983f] text-white flex items-center justify-center font-bold text-[13px] flex-shrink-0">
-            {userInitials}
+            {userInitials ?? driver.initials}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-bold text-[13px] text-white">{userName}</div>
+            <div className="truncate font-bold text-[13px] text-white">{userName ?? driver.fullName}</div>
             <div className="text-[11px] opacity-60">{userUnit}</div>
           </div>
           <div className="opacity-70 cursor-pointer" onClick={() => onNavigate?.("settings")} title="Settings">

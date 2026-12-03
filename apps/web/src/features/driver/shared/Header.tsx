@@ -1,11 +1,12 @@
 import { Icon, HamburgerIcon } from "./icons";
 import { icons } from "./iconData";
+import { useDriverIdentity } from "./useDriverIdentity";
 
 export function Header({
   isMobile,
   title,
   mobileTitle = "BAZOORA",
-  userInitials = "JD",
+  userInitials,
   onToggleNav,
   onAvatarClick,
 }: {
@@ -16,6 +17,8 @@ export function Header({
   onToggleNav?: () => void;
   onAvatarClick?: () => void;
 }) {
+  const driver = useDriverIdentity();
+
   return (
     <header className="h-[60px] bg-[#0f2a1f] text-white flex items-center justify-between px-[18px] flex-shrink-0">
       <div className="flex-1 flex items-center cursor-pointer" onClick={() => !isMobile && onToggleNav?.()}>
@@ -35,7 +38,7 @@ export function Header({
           onClick={onAvatarClick}
           title="Settings"
         >
-          {userInitials}
+          {userInitials ?? driver.initials}
         </div>
       </div>
     </header>
