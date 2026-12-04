@@ -7,6 +7,7 @@ import { Sidebar } from "./shared/Sidebar";
 import { Header } from "./shared/Header";
 import { BottomNav } from "./shared/BottomNav";
 import { Fab } from "./shared/Fab";
+import { DriverProfileForm } from "./components/DriverProfileForm";
 import { useIsMobile } from "./shared/useIsMobile";
 import { layout, mainWrap } from "./shared/layoutStyles";
 
@@ -112,36 +113,7 @@ export function Settings() {
                     </div>
                   </div>
 
-                  <div className={isMobile ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
-                    <div>
-                      <div className={labelClass}>First Name</div>
-                      <input className={inputClass} defaultValue="Luz Anthony" />
-                    </div>
-                    <div>
-                      <div className={labelClass}>Last Name</div>
-                      <input className={inputClass} defaultValue="Miranda" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className={labelClass}>Email</div>
-                    <input className={inputClass} defaultValue="luimiranda@ecohaulers.com" />
-                  </div>
-
-                  <div>
-                    <div className={labelClass}>Phone Number</div>
-                    <input className={inputClass} placeholder="+63 9xx-xxx-xxx" />
-                  </div>
-
-                  <div>
-                    <div className={labelClass}>Address</div>
-                    <input className={inputClass} placeholder="Address Line, Barangay, City/Municipality, and Province" />
-                  </div>
-
-                  <button className="w-fit bg-[#0f2a1f] text-white border-none px-4 py-2.5 rounded-xl font-bold text-sm cursor-pointer flex items-center justify-center gap-2">
-                    <Icon icon={icons.save} size={15} />
-                    Save Changes
-                  </button>
+                  <DriverProfileForm isMobile={isMobile} />
                 </div>
 
                 {/* OTHER DETAILS */}
