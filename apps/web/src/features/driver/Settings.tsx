@@ -159,29 +159,6 @@ export function Settings() {
                   </button>
                 </div>
 
-                {/* OTHER DETAILS */}
-                <div className="bg-[#0f2a1f] text-white rounded-2xl p-5">
-                  <div className="text-base font-bold mb-4">Other Details</div>
-                  <div className={isMobile ? "flex flex-col gap-4" : "grid grid-cols-2 gap-4"}>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Agency ID</div>
-                      <div className="text-sm font-bold">LOGI-WEST-09</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Truck ID</div>
-                      <div className="text-sm font-bold">HVY-449-BC</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Join Date</div>
-                      <div className="text-sm font-bold">12 Oct 2022</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Last IP Address</div>
-                      <div className="text-sm font-bold text-green-400">192.168.1.144</div>
-                    </div>
-                  </div>
-                </div>
-
                 {/* SECURITY */}
                 <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col gap-4">
                   <div className="flex items-center gap-2.5">
