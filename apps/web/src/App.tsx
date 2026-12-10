@@ -19,6 +19,7 @@ import EcoAideLayout from "./features/eco-aide/components/EcoAideLayout";
 
 // Page Imports
 import { AdminDashboard } from "./pages/AdminDashboard";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { EcoAideManagementPage } from "./features/eco-aides/components/EcoAideManagementPage";
 import { AdminAnalyticsPage } from "./features/analytics/AdminAnalyticsPage";
 import { AdminFleetManagementPage } from "./features/fleet-management/AdminFleetManagementPage";
@@ -227,8 +228,8 @@ function AppContent() {
             </Route>
           </Route>
 
-          {/* Fallback Redirect */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Unknown links: say so instead of silently redirecting */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
       </div>
