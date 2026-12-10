@@ -11,6 +11,7 @@ import { Header } from "./shared/Header";
 import { BottomNav } from "./shared/BottomNav";
 import { Fab } from "./shared/Fab";
 import { useIsMobile } from "./shared/useIsMobile";
+import { useDriverIdentity } from "./shared/useDriverIdentity";
 import { layout, mainWrap } from "./shared/layoutStyles";
 
 type Tab = "account" | "notifications" | "system";
@@ -28,6 +29,7 @@ const labelClass = "text-xs font-bold opacity-60 mb-1.5";
 /* ---------------- COMPONENT ---------------- */
 export function Settings() {
   const navigate = useNavigate();
+  const driver = useDriverIdentity();
 
   const activeKey = "settings";
   const activeMobileKey = "settings";
@@ -128,17 +130,17 @@ export function Settings() {
                   <div className={isMobile ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
                     <div>
                       <div className={labelClass}>First Name</div>
-                      <input className={inputClass} defaultValue="Luz Anthony" />
+                      <input className={inputClass} defaultValue={driver.firstName} />
                     </div>
                     <div>
                       <div className={labelClass}>Last Name</div>
-                      <input className={inputClass} defaultValue="Miranda" />
+                      <input className={inputClass} defaultValue={driver.lastName} />
                     </div>
                   </div>
 
                   <div>
                     <div className={labelClass}>Email</div>
-                    <input className={inputClass} defaultValue="luimiranda@ecohaulers.com" />
+                    <input type="email" className={inputClass} defaultValue={driver.email} />
                   </div>
 
                   <div>
@@ -155,29 +157,6 @@ export function Settings() {
                     <Icon icon={icons.save} size={15} />
                     Save Changes
                   </button>
-                </div>
-
-                {/* OTHER DETAILS */}
-                <div className="bg-[#0f2a1f] text-white rounded-2xl p-5">
-                  <div className="text-base font-bold mb-4">Other Details</div>
-                  <div className={isMobile ? "flex flex-col gap-4" : "grid grid-cols-2 gap-4"}>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Agency ID</div>
-                      <div className="text-sm font-bold">LOGI-WEST-09</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Truck ID</div>
-                      <div className="text-sm font-bold">HVY-449-BC</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Join Date</div>
-                      <div className="text-sm font-bold">12 Oct 2022</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Last IP Address</div>
-                      <div className="text-sm font-bold text-green-400">192.168.1.144</div>
-                    </div>
-                  </div>
                 </div>
 
                 {/* SECURITY */}
