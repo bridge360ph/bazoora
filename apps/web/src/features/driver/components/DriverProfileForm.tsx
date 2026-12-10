@@ -80,6 +80,11 @@ export function DriverProfileForm({ isMobile }: { isMobile: boolean }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // Never save over data that was not loaded, or the blank fields
+    // would wipe the driver's saved phone number and address.
+    if (!settingsQuery.isSuccess) return;
+
     setSuccess("");
     setFormError("");
 
@@ -162,7 +167,7 @@ export function DriverProfileForm({ isMobile }: { isMobile: boolean }) {
             setSuccess("");
             if (error) setErrors((current) => ({ ...current, [field]: undefined }));
           }}
-          disabled={isSaving}
+          disabled={isSaving || !settingsQuery.isSuccess}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={`${inputClass} ${
@@ -204,6 +209,22 @@ export function DriverProfileForm({ isMobile }: { isMobile: boolean }) {
         </p>
       </div>
 
+      {settingsQuery.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+        >
+          Couldn't load your profile. Check your connection and try again.
+          <button
+            type="button"
+            onClick={() => settingsQuery.refetch()}
+            disabled={settingsQuery.isFetching}
+            className="font-bold underline cursor-pointer disabled:cursor-wait disabled:opacity-60"
+          >
+            {settingsQuery.isFetching ? "Retrying…" : "Retry"}
+          </button>
+        </div>
+      )}
       {formError && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
           {formError}
@@ -217,7 +238,7 @@ export function DriverProfileForm({ isMobile }: { isMobile: boolean }) {
 
       <button
         type="submit"
-        disabled={isSaving || settingsQuery.isLoading}
+        disabled={isSaving || !settingsQuery.isSuccess}
         aria-busy={isSaving || undefined}
         className="w-fit bg-[#0f2a1f] text-white border-none px-4 py-2.5 rounded-xl font-bold text-sm cursor-pointer disabled:cursor-wait disabled:opacity-60"
       >
