@@ -10,8 +10,8 @@ import { Sidebar } from "./shared/Sidebar";
 import { Header } from "./shared/Header";
 import { BottomNav } from "./shared/BottomNav";
 import { Fab } from "./shared/Fab";
+import { DriverProfileForm } from "./components/DriverProfileForm";
 import { useIsMobile } from "./shared/useIsMobile";
-import { useDriverIdentity } from "./shared/useDriverIdentity";
 import { layout, mainWrap } from "./shared/layoutStyles";
 
 type Tab = "account" | "notifications" | "system";
@@ -22,14 +22,9 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
   { key: "system", label: "System", icon: "settings" },
 ];
 
-const inputClass =
-  "w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900";
-const labelClass = "text-xs font-bold opacity-60 mb-1.5";
-
 /* ---------------- COMPONENT ---------------- */
 export function Settings() {
   const navigate = useNavigate();
-  const driver = useDriverIdentity();
 
   const activeKey = "settings";
   const activeMobileKey = "settings";
@@ -127,36 +122,7 @@ export function Settings() {
                     </div>
                   </div>
 
-                  <div className={isMobile ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
-                    <div>
-                      <div className={labelClass}>First Name</div>
-                      <input className={inputClass} defaultValue={driver.firstName} />
-                    </div>
-                    <div>
-                      <div className={labelClass}>Last Name</div>
-                      <input className={inputClass} defaultValue={driver.lastName} />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className={labelClass}>Email</div>
-                    <input type="email" className={inputClass} defaultValue={driver.email} />
-                  </div>
-
-                  <div>
-                    <div className={labelClass}>Phone Number</div>
-                    <input className={inputClass} placeholder="+63 9xx-xxx-xxx" />
-                  </div>
-
-                  <div>
-                    <div className={labelClass}>Address</div>
-                    <input className={inputClass} placeholder="Address Line, Barangay, City/Municipality, and Province" />
-                  </div>
-
-                  <button className="w-fit bg-[#0f2a1f] text-white border-none px-4 py-2.5 rounded-xl font-bold text-sm cursor-pointer flex items-center justify-center gap-2">
-                    <Icon icon={icons.save} size={15} />
-                    Save Changes
-                  </button>
+                  <DriverProfileForm isMobile={isMobile} />
                 </div>
 
                 {/* SECURITY */}
