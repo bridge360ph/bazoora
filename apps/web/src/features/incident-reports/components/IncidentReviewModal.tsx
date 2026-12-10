@@ -10,7 +10,7 @@ import {
   AdminModalShell,
   BUTTON_CLASSES,
   DetailField,
-} from "@/features/hauling-requests/components/AdminModalShell";
+} from "@/components/admin/AdminModalShell";
 import { formatDateTime } from "@/features/hauling-requests/haulingRequestFormat";
 import {
   INCIDENT_STATUS_LABEL,
