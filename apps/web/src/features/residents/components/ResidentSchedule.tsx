@@ -339,7 +339,7 @@ export default function ResidentSchedule(): React.ReactNode {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
 
           {/* Calendar */}
-          <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-5 shadow-sm lg:flex-1">
+          <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-5 lg:flex-1">
 
             {/* Calendar header */}
             <div className="flex items-center justify-between">
@@ -352,11 +352,12 @@ export default function ResidentSchedule(): React.ReactNode {
                 <ChevronLeft className="h-5 w-5" />
               </button>
 
-              <div className="flex min-w-0 flex-1 justify-center gap-4">
+              <div className="flex min-w-0 flex-1 justify-center gap-2 sm:gap-4">
                 <select
                   value={currentMonth}
                   onChange={handleMonthChange}
-                  className="h-11 w-full max-w-100 rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none"
+                  aria-label="Month"
+                  className="h-11 w-full min-w-0 max-w-100 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 outline-none sm:px-4"
                 >
                   {MONTHS.map((month, index) => (
                     <option
@@ -371,7 +372,8 @@ export default function ResidentSchedule(): React.ReactNode {
                 <select
                   value={currentYear}
                   onChange={handleYearChange}
-                  className="h-11 w-full max-w-100 rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-700 outline-none"
+                  aria-label="Year"
+                  className="h-11 w-20 shrink-0 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700 outline-none sm:w-24 sm:px-4"
                 >
                   {years.map((year) => (
                     <option
@@ -508,7 +510,7 @@ export default function ResidentSchedule(): React.ReactNode {
             height and the inner panel is pinned inside it, so the list
             scrolls instead of making the page taller than the calendar.
           */}
-          <aside className="relative min-w-0 lg:w-96 lg:shrink-0">
+          <aside className="relative min-w-0 lg:w-80 lg:shrink-0 xl:w-96">
             <div className="flex max-h-120 flex-col overflow-hidden rounded-xl bg-brand-dark text-white shadow-sm lg:absolute lg:inset-0 lg:max-h-none">
 
               {/* Panel header */}
