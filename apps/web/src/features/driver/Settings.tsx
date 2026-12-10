@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useSignOut } from "@/features/auth/useSignOut";
+
 import { Icon } from "./shared/icons";
 import { icons } from "./shared/iconData";
+import { DriverPasswordForm } from "./components/DriverPasswordForm";
 import { Sidebar } from "./shared/Sidebar";
 import { Header } from "./shared/Header";
 import { BottomNav } from "./shared/BottomNav";
@@ -19,10 +22,6 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
   { key: "system", label: "System", icon: "settings" },
 ];
 
-const inputClass =
-  "w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900";
-const labelClass = "text-xs font-bold opacity-60 mb-1.5";
-
 /* ---------------- COMPONENT ---------------- */
 export function Settings() {
   const navigate = useNavigate();
@@ -33,6 +32,16 @@ export function Settings() {
   const isMobile = useIsMobile();
   const [navOpen, setNavOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("account");
+  const signOut = useSignOut();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // Drivers often share a phone, so they need a real way to sign out.
+  // useSignOut revokes the session on the server and clears local data;
+  // once the session is gone the app sends the driver to the login page.
+  const handleLogOut = () => {
+    setIsSigningOut(true);
+    void signOut();
+  };
 
   const goTo = (key: string) => {
     setNavOpen(false);
@@ -116,29 +125,6 @@ export function Settings() {
                   <DriverProfileForm isMobile={isMobile} />
                 </div>
 
-                {/* OTHER DETAILS */}
-                <div className="bg-[#0f2a1f] text-white rounded-2xl p-5">
-                  <div className="text-base font-bold mb-4">Other Details</div>
-                  <div className={isMobile ? "flex flex-col gap-4" : "grid grid-cols-2 gap-4"}>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Agency ID</div>
-                      <div className="text-sm font-bold">LOGI-WEST-09</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Truck ID</div>
-                      <div className="text-sm font-bold">HVY-449-BC</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Join Date</div>
-                      <div className="text-sm font-bold">12 Oct 2022</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold tracking-wide opacity-50 uppercase mb-1">Last IP Address</div>
-                      <div className="text-sm font-bold text-green-400">192.168.1.144</div>
-                    </div>
-                  </div>
-                </div>
-
                 {/* SECURITY */}
                 <div className="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col gap-4">
                   <div className="flex items-center gap-2.5">
@@ -151,29 +137,20 @@ export function Settings() {
                     </div>
                   </div>
 
-                  <div>
-                    <div className={labelClass}>Current Password</div>
-                    <input type="password" className={inputClass} />
-                  </div>
-                  <div>
-                    <div className={labelClass}>New Password</div>
-                    <input type="password" className={inputClass} />
-                  </div>
-                  <div>
-                    <div className={labelClass}>Confirm New Password</div>
-                    <input type="password" className={inputClass} />
-                  </div>
-
-                  <button className="w-fit bg-[#0f2a1f] text-white border-none px-4 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
-                    Update Password
-                  </button>
+                  <DriverPasswordForm />
                 </div>
 
                 {/* LOG OUT / DELETE ACCOUNT */}
                 <div className={isMobile ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
-                  <button className="bg-white border border-gray-200 text-slate-700 rounded-xl py-3 font-bold text-sm cursor-pointer flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleLogOut}
+                    disabled={isSigningOut}
+                    aria-busy={isSigningOut || undefined}
+                    className="bg-white border border-gray-200 text-slate-700 rounded-xl py-3 font-bold text-sm cursor-pointer flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60"
+                  >
                     <Icon icon={icons.logout} size={15} />
-                    Log Out
+                    {isSigningOut ? "Logging out…" : "Log Out"}
                   </button>
                   <button className="bg-red-50 border border-red-200 text-red-600 rounded-xl py-3 font-bold text-sm cursor-pointer flex items-center justify-center gap-2">
                     <Icon icon={icons.trash} size={15} />
