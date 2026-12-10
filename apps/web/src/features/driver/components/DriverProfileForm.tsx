@@ -31,7 +31,11 @@ type FieldErrors = Partial<Record<Field, string>>;
 export function DriverProfileForm({ isMobile }: { isMobile: boolean }) {
   const queryClient = useQueryClient();
   const driver = useDriverIdentity();
-  const { savedAddress } = useSavedAddress();
+  const {
+    savedAddress,
+    isLoading: isAddressLoading,
+    isError: isAddressError,
+  } = useSavedAddress();
 
   const settingsQuery = useQuery({
     queryKey: ["my-settings"],
@@ -205,7 +209,11 @@ export function DriverProfileForm({ isMobile }: { isMobile: boolean }) {
       <div>
         <div className={labelClass}>Address</div>
         <p className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-slate-700">
-          {savedAddress?.label ?? "No address saved yet."}
+          {isAddressError
+            ? "Couldn't load your address."
+            : isAddressLoading
+              ? "Loading…"
+              : (savedAddress?.label ?? "No address saved yet.")}
         </p>
       </div>
 

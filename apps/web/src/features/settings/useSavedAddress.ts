@@ -41,5 +41,7 @@ export function useSavedAddress() {
   return {
     savedAddress,
     isLoading: query.isLoading,
+    // Lets callers tell "no address saved" apart from "could not load it".
+    isError: query.isError,
   };
 }
