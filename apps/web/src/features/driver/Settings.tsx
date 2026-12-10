@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useSignOut } from "@/features/auth/useSignOut";
+
 import { Icon } from "./shared/icons";
 import { icons } from "./shared/iconData";
+import { DriverPasswordForm } from "./components/DriverPasswordForm";
 import { Sidebar } from "./shared/Sidebar";
 import { Header } from "./shared/Header";
 import { BottomNav } from "./shared/BottomNav";
@@ -34,6 +37,16 @@ export function Settings() {
   const isMobile = useIsMobile();
   const [navOpen, setNavOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("account");
+  const signOut = useSignOut();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // Drivers often share a phone, so they need a real way to sign out.
+  // useSignOut revokes the session on the server and clears local data;
+  // once the session is gone the app sends the driver to the login page.
+  const handleLogOut = () => {
+    setIsSigningOut(true);
+    void signOut();
+  };
 
   const goTo = (key: string) => {
     setNavOpen(false);
@@ -181,29 +194,20 @@ export function Settings() {
                     </div>
                   </div>
 
-                  <div>
-                    <div className={labelClass}>Current Password</div>
-                    <input type="password" className={inputClass} />
-                  </div>
-                  <div>
-                    <div className={labelClass}>New Password</div>
-                    <input type="password" className={inputClass} />
-                  </div>
-                  <div>
-                    <div className={labelClass}>Confirm New Password</div>
-                    <input type="password" className={inputClass} />
-                  </div>
-
-                  <button className="w-fit bg-[#0f2a1f] text-white border-none px-4 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
-                    Update Password
-                  </button>
+                  <DriverPasswordForm />
                 </div>
 
                 {/* LOG OUT / DELETE ACCOUNT */}
                 <div className={isMobile ? "flex flex-col gap-3" : "grid grid-cols-2 gap-3"}>
-                  <button className="bg-white border border-gray-200 text-slate-700 rounded-xl py-3 font-bold text-sm cursor-pointer flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleLogOut}
+                    disabled={isSigningOut}
+                    aria-busy={isSigningOut || undefined}
+                    className="bg-white border border-gray-200 text-slate-700 rounded-xl py-3 font-bold text-sm cursor-pointer flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60"
+                  >
                     <Icon icon={icons.logout} size={15} />
-                    Log Out
+                    {isSigningOut ? "Logging out…" : "Log Out"}
                   </button>
                   <button className="bg-red-50 border border-red-200 text-red-600 rounded-xl py-3 font-bold text-sm cursor-pointer flex items-center justify-center gap-2">
                     <Icon icon={icons.trash} size={15} />

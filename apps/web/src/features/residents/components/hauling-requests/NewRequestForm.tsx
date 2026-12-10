@@ -5,13 +5,14 @@ import {
   createResidentHaulingRequest,
   uploadHaulingRequestPhoto,
 } from "@/features/hauling-requests/api";
+import { toHaulingRequestError } from "@/features/hauling-requests/haulingRequestError";
 import { useAuthStore } from "@/stores/auth-store";
 import { useSavedAddress } from "@/features/settings/useSavedAddress";
 
 import { MAX_NOTE_LENGTH, WASTE_TYPES, WASTE_TYPE_LABELS } from "./constants";
 import type { WasteType } from "./types";
 import { FieldLabel } from "./FormUi";
-import { getMinimumDateTime } from "./utils";
+import { getMaximumDateTime, getMinimumDateTime } from "./utils";
 import PhotoAttachmentField from "./PhotoAttachmentField";
 import PickupAddressList from "./PickupAddressList";
 import PickupMap from "./PickupMap";
@@ -118,7 +119,13 @@ export default function NewRequestForm({
       onSubmitted({ photoAttached });
     } catch (submitError) {
       console.error("Failed to submit hauling request:", submitError);
-      setError("Failed to submit your request. Please try again.");
+      // Show the server's reason (e.g. a rejected pickup date) when it sent one.
+      setError(
+        toHaulingRequestError(
+          submitError,
+          "Failed to submit your request. Please try again.",
+        ).message,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -175,6 +182,7 @@ export default function NewRequestForm({
               value={pickupDate}
               onChange={(event) => setPickupDate(event.target.value)}
               min={getMinimumDateTime()}
+              max={getMaximumDateTime()}
               className={`mt-1.5 ${inputClassName}`}
             />
           </div>

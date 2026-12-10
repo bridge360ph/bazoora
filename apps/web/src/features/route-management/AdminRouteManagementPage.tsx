@@ -383,7 +383,7 @@ export function AdminRouteManagementPage() {
         assignTruckMutation.isPending
 
   return (
-    <div className="p-6">
+    <div className="p-4 md:p-6">
       <div className="mb-6 flex justify-end">
         <Button onClick={openCreateModal}>+ Create Route</Button>
       </div>
@@ -400,8 +400,10 @@ export function AdminRouteManagementPage() {
         <StatCard label="Not Started" value={notStartedCount} />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-4">
-        <div>
+      {/* Route list with the map beside it from 1024px up. Below that the
+          fixed 320px map column left the list almost no room, so they stack. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
           <RouteFiltersBar
             statusFilter={statusFilter}
             onStatusFilterChange={handleStatusFilterChange}
@@ -473,7 +475,7 @@ export function AdminRouteManagementPage() {
           )}
         </div>
 
-        <div className="min-h-[420px] overflow-hidden rounded-xl bg-[#e8ece8]">
+        <div className="min-h-[240px] overflow-hidden rounded-xl bg-[#e8ece8] lg:min-h-[420px]">
           <MapPreviewPlaceholder />
         </div>
       </div>

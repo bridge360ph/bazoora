@@ -22,6 +22,7 @@ import { useSignOut } from "@/features/auth/useSignOut";
 import { Button } from "@bazoora/ui";
 import { PhilippineAddressFields } from "./PhilippineAddressFields";
 import { AddressLocator, type LatLng } from "./AddressLocator";
+import { PASSWORD_PATTERN, PASSWORD_RULE_MESSAGE } from "../passwordRules";
 
 type Tab = "Account" | "Notifications" | "System";
 
@@ -54,8 +55,6 @@ const NAME_PATTERN = /^[\p{L}\p{M} .'-]+$/u;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PH_MOBILE_PATTERN = /^09\d{9}$/;
 const POSTAL_CODE_PATTERN = /^\d{4}$/;
-const PASSWORD_PATTERN =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,128}$/;
 
 function validateName(value: string, fieldName: string) {
   const normalizedValue = value.trim();
@@ -525,7 +524,7 @@ export function SettingsPage() {
           error = "New password is required.";
         } else if (!PASSWORD_PATTERN.test(newPassword)) {
           error =
-            "Use 8–128 characters with uppercase, lowercase, number, and special character.";
+            PASSWORD_RULE_MESSAGE;
         } else if (newPassword === currentPassword) {
           error = "New password must be different from the current password.";
         }
@@ -557,7 +556,7 @@ export function SettingsPage() {
       newPassword: !newPassword
         ? "New password is required."
         : !PASSWORD_PATTERN.test(newPassword)
-          ? "Use 8–128 characters with uppercase, lowercase, number, and special character."
+          ? PASSWORD_RULE_MESSAGE
           : newPassword === currentPassword
             ? "New password must be different from the current password."
             : undefined,
